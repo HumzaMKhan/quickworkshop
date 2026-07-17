@@ -1,0 +1,1274 @@
+{
+  "Parameters": {
+    "WorkshopMode": {
+      "Type": "String",
+      "Default": "SELF_PACED",
+      "AllowedValues": [
+        "SELF_PACED",
+        "WS_EVENT"
+      ],
+      "Description": "Workshop deployment mode - SELF_PACED for personal accounts, WS_EVENT for workshop events"
+    }
+  },
+  "Resources": {
+    "WorkshopUserPool415C713C": {
+      "Type": "AWS::Cognito::UserPool",
+      "Properties": {
+        "AccountRecoverySetting": {
+          "RecoveryMechanisms": [
+            {
+              "Name": "verified_phone_number",
+              "Priority": 1
+            },
+            {
+              "Name": "verified_email",
+              "Priority": 2
+            }
+          ]
+        },
+        "AdminCreateUserConfig": {
+          "AllowAdminCreateUserOnly": true
+        },
+        "AliasAttributes": [
+          "email"
+        ],
+        "AutoVerifiedAttributes": [
+          "email"
+        ],
+        "EmailVerificationMessage": "The verification code to your new account is {####}",
+        "EmailVerificationSubject": "Verify your new account",
+        "Schema": [
+          {
+            "Mutable": true,
+            "Name": "email",
+            "Required": true
+          },
+          {
+            "Mutable": true,
+            "Name": "given_name",
+            "Required": true
+          },
+          {
+            "Mutable": true,
+            "Name": "family_name",
+            "Required": true
+          }
+        ],
+        "SmsVerificationMessage": "The verification code to your new account is {####}",
+        "UserPoolName": {
+          "Fn::Join": [
+            "",
+            [
+              "QuickWorkshopUserPool-",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              "-",
+              {
+                "Ref": "AWS::Region"
+              }
+            ]
+          ]
+        },
+        "UsernameConfiguration": {
+          "CaseSensitive": false
+        },
+        "VerificationMessageTemplate": {
+          "DefaultEmailOption": "CONFIRM_WITH_CODE",
+          "EmailMessage": "The verification code to your new account is {####}",
+          "EmailSubject": "Verify your new account",
+          "SmsMessage": "The verification code to your new account is {####}"
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopUserPool/Resource"
+      }
+    },
+    "WorkshopUserPoolDesktopClientE14E53C4": {
+      "Type": "AWS::Cognito::UserPoolClient",
+      "Properties": {
+        "AllowedOAuthFlows": [
+          "code"
+        ],
+        "AllowedOAuthFlowsUserPoolClient": true,
+        "AllowedOAuthScopes": [
+          "openid",
+          "email",
+          "profile"
+        ],
+        "CallbackURLs": [
+          "http://localhost:18080"
+        ],
+        "ClientName": "desktop-public",
+        "ExplicitAuthFlows": [
+          "ALLOW_USER_SRP_AUTH",
+          "ALLOW_REFRESH_TOKEN_AUTH"
+        ],
+        "GenerateSecret": false,
+        "SupportedIdentityProviders": [
+          "COGNITO"
+        ],
+        "UserPoolId": {
+          "Ref": "WorkshopUserPool415C713C"
+        }
+      },
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopUserPool/DesktopClient/Resource"
+      }
+    },
+    "WorkshopDefaultPasswordSecret46C0E31F": {
+      "Type": "AWS::SecretsManager::Secret",
+      "Properties": {
+        "Description": "Default password for workshop users",
+        "GenerateSecretString": {
+          "ExcludeCharacters": "\"@/\\",
+          "GenerateStringKey": "password",
+          "IncludeSpace": false,
+          "PasswordLength": 16,
+          "RequireEachIncludedType": true,
+          "SecretStringTemplate": "{}"
+        },
+        "Name": "quick-workshop/default-password"
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopDefaultPasswordSecret/Resource"
+      }
+    },
+    "HRDocumentsBucketAA8FFB42": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketName": {
+          "Fn::Join": [
+            "",
+            [
+              "anycompany-hr-documents-",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              "-",
+              {
+                "Ref": "AWS::Region"
+              }
+            ]
+          ]
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/HRDocumentsBucket/Resource"
+      }
+    },
+    "WorkshopArtifactsBucketEF691A47": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketName": {
+          "Fn::Join": [
+            "",
+            [
+              "quick-workshop-artifacts-",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              "-",
+              {
+                "Ref": "AWS::Region"
+              }
+            ]
+          ]
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopArtifactsBucket/Resource"
+      }
+    },
+    "WorkshopArtifactsBucketPolicy3A6E34F6": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": {
+          "Ref": "WorkshopArtifactsBucketEF691A47"
+        },
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": "s3:GetObject",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "appstream.amazonaws.com"
+              },
+              "Resource": {
+                "Fn::Join": [
+                  "",
+                  [
+                    {
+                      "Fn::GetAtt": [
+                        "WorkshopArtifactsBucketEF691A47",
+                        "Arn"
+                      ]
+                    },
+                    "/session-scripts/config.zip"
+                  ]
+                ]
+              },
+              "Sid": "AllowAppStreamToRetrieveSessionScript"
+            }
+          ],
+          "Version": "2012-10-17"
+        }
+      },
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopArtifactsBucket/Policy/Resource"
+      }
+    },
+    "WorkshopResourceServer04BE4F28": {
+      "Type": "AWS::Cognito::UserPoolResourceServer",
+      "Properties": {
+        "Identifier": "workshop",
+        "Name": "workshop",
+        "Scopes": [
+          {
+            "ScopeDescription": "Read access to resources",
+            "ScopeName": "read"
+          },
+          {
+            "ScopeDescription": "Write access to resources",
+            "ScopeName": "write"
+          }
+        ],
+        "UserPoolId": {
+          "Ref": "WorkshopUserPool415C713C"
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopResourceServer/Resource"
+      }
+    },
+    "WorkshopOpenApiUserPoolClientA2A93871": {
+      "Type": "AWS::Cognito::UserPoolClient",
+      "Properties": {
+        "AllowedOAuthFlows": [
+          "code"
+        ],
+        "AllowedOAuthFlowsUserPoolClient": true,
+        "AllowedOAuthScopes": [
+          "openid",
+          "email",
+          "profile",
+          {
+            "Fn::Join": [
+              "",
+              [
+                {
+                  "Ref": "WorkshopResourceServer04BE4F28"
+                },
+                "/read"
+              ]
+            ]
+          },
+          {
+            "Fn::Join": [
+              "",
+              [
+                {
+                  "Ref": "WorkshopResourceServer04BE4F28"
+                },
+                "/write"
+              ]
+            ]
+          }
+        ],
+        "CallbackURLs": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "https://",
+                {
+                  "Ref": "AWS::Region"
+                },
+                ".quicksight.aws.amazon.com/sn/oauthcallback"
+              ]
+            ]
+          }
+        ],
+        "ExplicitAuthFlows": [
+          "ALLOW_USER_PASSWORD_AUTH",
+          "ALLOW_ADMIN_USER_PASSWORD_AUTH",
+          "ALLOW_USER_SRP_AUTH",
+          "ALLOW_REFRESH_TOKEN_AUTH"
+        ],
+        "GenerateSecret": true,
+        "PreventUserExistenceErrors": "ENABLED",
+        "SupportedIdentityProviders": [
+          "COGNITO"
+        ],
+        "UserPoolId": {
+          "Ref": "WorkshopUserPool415C713C"
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopOpenApiUserPoolClient/Resource"
+      }
+    },
+    "WorkshopCognitoDomain": {
+      "Type": "AWS::Cognito::UserPoolDomain",
+      "Properties": {
+        "Domain": {
+          "Fn::Join": [
+            "",
+            [
+              "quick-workshop-",
+              {
+                "Ref": "AWS::AccountId"
+              },
+              "-",
+              {
+                "Ref": "AWS::Region"
+              }
+            ]
+          ]
+        },
+        "UserPoolId": {
+          "Ref": "WorkshopUserPool415C713C"
+        }
+      },
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopCognitoDomain"
+      }
+    },
+    "WorkshopEmployeesTable5D393DAA": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "employee_id",
+            "AttributeType": "S"
+          }
+        ],
+        "BillingMode": "PAY_PER_REQUEST",
+        "KeySchema": [
+          {
+            "AttributeName": "employee_id",
+            "KeyType": "HASH"
+          }
+        ],
+        "TableName": "QuickWorkshopEmployeesTable",
+        "TimeToLiveSpecification": {
+          "AttributeName": "ttl",
+          "Enabled": true
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopEmployeesTable/Resource"
+      }
+    },
+    "WorkshopJobListingsTable15B2EE7F": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "job_id",
+            "AttributeType": "S"
+          }
+        ],
+        "BillingMode": "PAY_PER_REQUEST",
+        "KeySchema": [
+          {
+            "AttributeName": "job_id",
+            "KeyType": "HASH"
+          }
+        ],
+        "TableName": "QuickWorkshopJobListingsTable",
+        "TimeToLiveSpecification": {
+          "AttributeName": "ttl",
+          "Enabled": true
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopJobListingsTable/Resource"
+      }
+    },
+    "WorkshopEmailsTableC100511F": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "user_id",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "message_id",
+            "AttributeType": "S"
+          }
+        ],
+        "BillingMode": "PAY_PER_REQUEST",
+        "KeySchema": [
+          {
+            "AttributeName": "user_id",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "message_id",
+            "KeyType": "RANGE"
+          }
+        ],
+        "TableName": "QuickWorkshopEmailsTable",
+        "TimeToLiveSpecification": {
+          "AttributeName": "ttl",
+          "Enabled": true
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopEmailsTable/Resource"
+      }
+    },
+    "WorkshopTicketsTable8EF924FE": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "user_id",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "ticket_id",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "status",
+            "AttributeType": "S"
+          }
+        ],
+        "BillingMode": "PAY_PER_REQUEST",
+        "GlobalSecondaryIndexes": [
+          {
+            "IndexName": "TicketsByStatus",
+            "KeySchema": [
+              {
+                "AttributeName": "status",
+                "KeyType": "HASH"
+              }
+            ],
+            "Projection": {
+              "ProjectionType": "ALL"
+            }
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "user_id",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "ticket_id",
+            "KeyType": "RANGE"
+          }
+        ],
+        "TableName": "QuickWorkshopTicketsTable",
+        "TimeToLiveSpecification": {
+          "AttributeName": "ttl",
+          "Enabled": true
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopTicketsTable/Resource"
+      }
+    },
+    "WorkshopTimeOffTable5FE30993": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "user_id",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "request_id",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "status",
+            "AttributeType": "S"
+          },
+          {
+            "AttributeName": "start_date",
+            "AttributeType": "S"
+          }
+        ],
+        "BillingMode": "PAY_PER_REQUEST",
+        "GlobalSecondaryIndexes": [
+          {
+            "IndexName": "TimeOffByStatus",
+            "KeySchema": [
+              {
+                "AttributeName": "status",
+                "KeyType": "HASH"
+              },
+              {
+                "AttributeName": "start_date",
+                "KeyType": "RANGE"
+              }
+            ],
+            "Projection": {
+              "ProjectionType": "ALL"
+            }
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "user_id",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "request_id",
+            "KeyType": "RANGE"
+          }
+        ],
+        "TableName": "QuickWorkshopTimeOffTable",
+        "TimeToLiveSpecification": {
+          "AttributeName": "ttl",
+          "Enabled": true
+        }
+      },
+      "UpdateReplacePolicy": "Delete",
+      "DeletionPolicy": "Delete",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopTimeOffTable/Resource"
+      }
+    },
+    "WorkshopInfraLambdaServiceRoleE62D4D58": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Statement": [
+            {
+              "Action": "sts:AssumeRole",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "lambda.amazonaws.com"
+              }
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Join": [
+              "",
+              [
+                "arn:",
+                {
+                  "Ref": "AWS::Partition"
+                },
+                ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+              ]
+            ]
+          }
+        ]
+      },
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopInfraLambda/ServiceRole/Resource"
+      }
+    },
+    "WorkshopInfraLambdaServiceRoleDefaultPolicy85801E09": {
+      "Type": "AWS::IAM::Policy",
+      "Properties": {
+        "PolicyDocument": {
+          "Statement": [
+            {
+              "Action": [
+                "dynamodb:BatchGetItem",
+                "dynamodb:BatchWriteItem",
+                "dynamodb:ConditionCheckItem",
+                "dynamodb:DeleteItem",
+                "dynamodb:DescribeTable",
+                "dynamodb:GetItem",
+                "dynamodb:GetRecords",
+                "dynamodb:GetShardIterator",
+                "dynamodb:PutItem",
+                "dynamodb:Query",
+                "dynamodb:Scan",
+                "dynamodb:UpdateItem"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "WorkshopEmployeesTable5D393DAA",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::GetAtt": [
+                    "WorkshopJobListingsTable15B2EE7F",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Ref": "AWS::NoValue"
+                }
+              ]
+            },
+            {
+              "Action": [
+                "secretsmanager:DescribeSecret",
+                "secretsmanager:GetSecretValue"
+              ],
+              "Effect": "Allow",
+              "Resource": {
+                "Ref": "WorkshopDefaultPasswordSecret46C0E31F"
+              }
+            },
+            {
+              "Action": [
+                "cognito-idp:AdminCreateUser",
+                "cognito-idp:AdminGetUser",
+                "cognito-idp:AdminSetUserPassword",
+                "cognito-idp:DescribeUserPoolClient"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "WorkshopUserPool415C713C",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "WorkshopUserPool415C713C",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ],
+              "Sid": "ManageWorkshopPoolUsers"
+            },
+            {
+              "Action": [
+                "athena:GetDataCatalog",
+                "athena:ListDataCatalogs",
+                "ds:AuthorizeApplication",
+                "ds:CheckAlias",
+                "ds:CreateAlias",
+                "ds:CreateIdentityPoolDirectory",
+                "ds:DeleteDirectory",
+                "ds:DescribeDirectories",
+                "ds:DescribeTrusts",
+                "ds:UnauthorizeApplication",
+                "iam:AttachRolePolicy",
+                "iam:CreatePolicy",
+                "iam:CreatePolicyVersion",
+                "iam:CreateRole",
+                "iam:DeletePolicyVersion",
+                "iam:DeleteRole",
+                "iam:DetachRolePolicy",
+                "iam:GetPolicy",
+                "iam:GetPolicyVersion",
+                "iam:GetRole",
+                "iam:ListAttachedRolePolicies",
+                "iam:ListEntitiesForPolicy",
+                "iam:ListPolicyVersions",
+                "iam:ListRoles",
+                "iam:listPolicies",
+                "organizations:*",
+                "quicksight:*",
+                "s3:ListAllMyBuckets"
+              ],
+              "Effect": "Allow",
+              "Resource": "*",
+              "Sid": "QuickSightComprehensiveAccess"
+            },
+            {
+              "Action": [
+                "s3:Abort*",
+                "s3:DeleteObject*",
+                "s3:PutObject",
+                "s3:PutObjectLegalHold",
+                "s3:PutObjectRetention",
+                "s3:PutObjectTagging",
+                "s3:PutObjectVersionTagging"
+              ],
+              "Effect": "Allow",
+              "Resource": [
+                {
+                  "Fn::GetAtt": [
+                    "WorkshopArtifactsBucketEF691A47",
+                    "Arn"
+                  ]
+                },
+                {
+                  "Fn::Join": [
+                    "",
+                    [
+                      {
+                        "Fn::GetAtt": [
+                          "WorkshopArtifactsBucketEF691A47",
+                          "Arn"
+                        ]
+                      },
+                      "/*"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ],
+          "Version": "2012-10-17"
+        },
+        "PolicyName": "WorkshopInfraLambdaServiceRoleDefaultPolicy85801E09",
+        "Roles": [
+          {
+            "Ref": "WorkshopInfraLambdaServiceRoleE62D4D58"
+          }
+        ]
+      },
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopInfraLambda/ServiceRole/DefaultPolicy/Resource"
+      }
+    },
+    "WorkshopInfraLambda1FF3570E": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "Code": {
+          "ZipFile": "import http.cookiejar\nimport json\nimport logging\nimport os\nimport subprocess\nimport sys\nimport time\nimport urllib.parse\nimport urllib.request\nimport uuid\nfrom datetime import datetime, timezone\nfrom typing import Any\n\nimport boto3\nfrom botocore.exceptions import ClientError\n\n# Install crhelper at runtime\nsubprocess.check_call(\n    [sys.executable, \"-m\", \"pip\", \"install\", \"crhelper\", \"-t\", \"/tmp\"]\n)  # noqa: S603, S108\nsys.path.insert(0, \"/tmp\")  # noqa: S108\n\n\nfrom crhelper import CfnResource  # type: ignore # noqa: E402\n\n# Initialize logging\nlogger = logging.getLogger()\nlogger.setLevel(logging.INFO)\n\n# Initialize the helper\nhelper = CfnResource(json_logging=False, log_level=\"DEBUG\", boto_level=\"CRITICAL\")\n\n# Global client initialization\ncognito = boto3.client(\"cognito-idp\")\nquicksight = boto3.client(\"quicksight\")\ns3_client = boto3.client(\"s3\")\ndynamodb = boto3.resource(\"dynamodb\")\nsecrets_client = boto3.client(\"secretsmanager\")\nregion = os.environ.get(\"AWS_REGION\", \"us-east-1\")\n\nSESSION_SCRIPT_KEY = \"session-scripts/config.zip\"\nQUICK_DOWNLOAD_URL = \"https://desktop.downloads.quick.aws.com/windows/x64/Amazon-Quick.exe\"\nSIGNIN_API = f\"https://{region}.signin.aws/platform/inviteuser\"\n\n\nADMIN_USERNAME = os.environ.get(\"ADMIN_USERNAME\", \"\")\nADMIN_EMAIL = os.environ.get(\"ADMIN_EMAIL\", \"\")\n\nINSTALL_SCRIPT = r\"\"\"\n$log = \"$env:TEMP\\install-quick.log\"\n\"$(Get-Date) - Starting session setup\" | Out-File $log\n\n# Disable IE Enhanced Security Configuration (synchronous, instant)\n$AdminKey = \"HKLM:\\SOFTWARE\\Microsoft\\Active Setup\\Installed Components\\{A509B1A7-37EF-4b3f-8CFC-4F3A74704073}\"\n$UserKey = \"HKLM:\\SOFTWARE\\Microsoft\\Active Setup\\Installed Components\\{A509B1A8-37EF-4b3f-8CFC-4F3A74704073}\"\nSet-ItemProperty -Path $AdminKey -Name \"IsInstalled\" -Value 0 -ErrorAction SilentlyContinue\nSet-ItemProperty -Path $UserKey -Name \"IsInstalled\" -Value 0 -ErrorAction SilentlyContinue\n$zones = @(0, 1, 2, 3, 4)\nforeach ($zone in $zones) {\n    Set-ItemProperty -Path \"HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\Zones\\$zone\" -Name \"1400\" -Value 0 -Force -ErrorAction SilentlyContinue\n    Set-ItemProperty -Path \"HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings\\Zones\\$zone\" -Name \"1400\" -Value 0 -Force -ErrorAction SilentlyContinue\n}\n\"$(Get-Date) - IE ESC disabled, JavaScript enabled\" | Out-File $log -Append\n\n# Write the instructions file first so it is on the desktop the moment\n# the user signs in, before the Chrome/Quick downloads begin.\n$desktop = 'C:\\Users\\Public\\Desktop'\n$readme = Join-Path $desktop 'OPEN ME - Workshop Instructions.txt'\n@'\n============================================================\nAmazon Quick Workshop - Cloud Desktop\n============================================================\n\nWelcome. This Windows desktop is where you run the Amazon\nQuick desktop application during the workshop.\n\n------------------------------------------------------------\nYOUR SIGN-IN CREDENTIALS\n------------------------------------------------------------\nUsername: workshop-admin\nPassword: __WORKSHOP_PASSWORD__\n\nUse this username and password for BOTH the web sign-in and\nthe desktop app sign-in below.\n\nIf your facilitator invited you with your own email address,\nuse the username they gave you instead of 'workshop-admin'.\nThat username is the part of your email before the '@', with\nany dots or plus signs changed to hyphens. For example,\n'jane.doe@example.com' becomes 'jane-doe'. The password above\nis the same either way.\n\n------------------------------------------------------------\nUSE GOOGLE CHROME (IMPORTANT)\n------------------------------------------------------------\nSign-in must happen in Google Chrome. Make Chrome your\ndefault browser before you start:\n  1. Choose the Windows Start button and type 'Default apps'.\n  2. Open 'Default apps'.\n  3. Under 'Web browser', choose 'Google Chrome'.\n\nLater, when you choose 'Continue with SSO' in the desktop\napp, Windows may still ask which app to open the link with.\nIf that prompt appears:\n  1. Select 'Google Chrome' in the list.\n  2. Check the box 'Always use this app'.\n  3. Choose 'OK'.\n\n------------------------------------------------------------\nSTEP 1 - SIGN IN TO AMAZON QUICK ON THE WEB (one time)\n------------------------------------------------------------\nThe desktop app cannot sign in until you have signed in on\nthe web at least once.\n  1. Open Google Chrome (shortcut is on this desktop).\n  2. Go to the Login URL in section 1 of\n     'workshop-details.txt'. It looks like:\n       https://us-east-1.quicksight.aws.amazon.com/...\n  3. Sign in with your username and password above.\n\n------------------------------------------------------------\nSTEP 2 - ADD THE DESKTOP EXTENSION ON THE WEB\n------------------------------------------------------------\nThis is what lets the desktop app sign in. If you skip it,\ndesktop sign-in will fail.\n  1. In Amazon Quick on the web, open the management console\n     (top-right menu).\n  2. Under 'Permissions', choose 'Extension access', then\n     'Add extension access'.\n  3. Select 'Desktop application for Quick', then 'Next'.\n  4. Copy these values from section 2 of\n     'workshop-details.txt' into the matching fields:\n       - Issuer URL\n       - Authorization Endpoint\n       - Token Endpoint\n       - JWKS URI\n       - Client ID\n  5. Choose 'Add'. (Double-check the values first. They\n     cannot be edited after you choose Add.)\n  6. Under 'Connect apps and data', choose 'Extensions',\n     then 'Add extension'.\n  7. Select the extension access you just created, choose\n     'Next', then 'Create'.\n\n------------------------------------------------------------\nWHAT IS ON THIS DESKTOP\n------------------------------------------------------------\n  - Google Chrome (shortcut)\n  - 'Amazon-Quick-Installer.exe' (the desktop app installer)\n\nThese may still be downloading. Open 'install-progress.txt'\non this desktop. They are ready when that file shows\n'SETUP COMPLETE' (usually 2-3 minutes).\n\n------------------------------------------------------------\nSTEP 3 - INSTALL AND SIGN IN TO THE DESKTOP APP\n------------------------------------------------------------\n  1. Double-click 'Amazon-Quick-Installer.exe' and finish\n     the install.\n  2. Open Amazon Quick from the desktop shortcut.\n  3. Choose 'Continue with SSO' (also labeled\n     'Enterprise sign-in').\n  4. If Windows asks which browser to open the link with,\n     select 'Google Chrome' and check 'Always use this app'.\n  5. Enter your Amazon Quick account name when prompted. It\n     is the value after 'accountName=' in the Login URL in\n     section 1 of 'workshop-details.txt'.\n  6. Sign in with your username and password above.\n\n------------------------------------------------------------\nTROUBLE?\n------------------------------------------------------------\n  - Desktop app will not sign in? You most likely skipped\n    STEP 2 above. Add the Desktop extension on the web, then\n    try again.\n  - Sign-in opened in the wrong browser? Make Chrome your\n    default browser (see 'Use Google Chrome' above) and try\n    again.\n  - Chrome did not install? Re-run the installer on this\n    desktop, or download it from https://google.com/chrome\n  - Still stuck? Ask your workshop facilitator for help.\n============================================================\n'@ | Out-File $readme -Encoding ASCII\n\"$(Get-Date) - Instructions file created\" | Out-File $log -Append\n\n# Background: download and install Chrome + Quick Desktop as a separate process\n$bgScript = @'\n$desktop = 'C:\\Users\\Public\\Desktop'\n$log = Join-Path $desktop 'install-progress.txt'\n\"Amazon Quick Workshop - Desktop Setup\" | Out-File $log\n\"========================================\" | Out-File $log -Append\n\"\" | Out-File $log -Append\n\"Chrome and Amazon Quick Desktop are being installed.\" | Out-File $log -Append\n\"Icons will appear on your desktop when ready.\" | Out-File $log -Append\n\"This usually takes 2-3 minutes.\" | Out-File $log -Append\n\"\" | Out-File $log -Append\ntry {\n    $chromeInstaller = Join-Path $env:TEMP 'ChromeSetup.exe'\n    $exe = Join-Path $env:TEMP 'AmazonQuick.exe'\n\n    \"$(Get-Date) - Downloading Chrome and Quick Desktop in parallel...\" | Out-File $log -Append\n    $chromeJob = Start-Job { Invoke-WebRequest -Uri 'https://dl.google.com/chrome/install/latest/chrome_installer.exe' -OutFile $using:chromeInstaller }\n    $quickJob = Start-Job { Invoke-WebRequest -Uri 'QUICK_DOWNLOAD_URL' -OutFile $using:exe }\n    Wait-Job $chromeJob, $quickJob | Out-Null\n    \"$(Get-Date) - Downloads complete\" | Out-File $log -Append\n\n    Start-Process -FilePath $chromeInstaller -ArgumentList '/silent', '/install' -Wait\n    $chromeLnk = Get-ChildItem \"$env:ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\" -Recurse -Filter '*Chrome*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1\n    if ($chromeLnk) { Copy-Item $chromeLnk.FullName \"$desktop\\Google Chrome.lnk\" -Force }\n    $null = New-Item -Path \"HKLM:\\SOFTWARE\\Policies\\Google\\Chrome\" -Force\n    Set-ItemProperty -Path \"HKLM:\\SOFTWARE\\Policies\\Google\\Chrome\" -Name \"DownloadDirectory\" -Value $desktop -Force\n    \"$(Get-Date) - Chrome installed, downloads set to desktop\" | Out-File $log -Append\n\n    Copy-Item $exe \"$desktop\\Amazon-Quick-Installer.exe\" -Force\n    & $exe /S | Out-Null\n    \"$(Get-Date) - Quick Desktop install attempted\" | Out-File $log -Append\n    Start-Sleep -Seconds 5\n    $menu = \"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\"\n    $lnk = Get-ChildItem $menu -Recurse -Filter '*Quick*.lnk' -ErrorAction SilentlyContinue | Select-Object -First 1\n    if ($lnk) {\n        Copy-Item $lnk.FullName \"$desktop\\Amazon Quick.lnk\" -Force\n        \"$(Get-Date) - Shortcut copied to desktop\" | Out-File $log -Append\n    }\n    \"\" | Out-File $log -Append\n    \"SETUP COMPLETE\" | Out-File $log -Append\n} catch {\n    \"$(Get-Date) - ERROR: $_\" | Out-File $log -Append\n}\n'@\n$bgScriptPath = Join-Path $env:TEMP 'install-bg.ps1'\n$bgScript | Out-File $bgScriptPath -Encoding UTF8\nStart-Process powershell.exe -ArgumentList \"-NoProfile -ExecutionPolicy Bypass -File $bgScriptPath\" -WindowStyle Hidden\n\n\"$(Get-Date) - Background install started, exiting\" | Out-File $log -Append\n\"\"\".strip().replace(\"QUICK_DOWNLOAD_URL\", QUICK_DOWNLOAD_URL)\n\n\ndef write_session_script(bucket_name: str) -> None:\n    \"\"\"Write the AppStream session-start config as a zip to S3.\"\"\"\n    import io\n    import zipfile\n\n    config = {\n        \"SessionStart\": {\n            \"Executables\": [\n                {\n                    \"Context\": \"system\",\n                    \"Filename\": r\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\",\n                    \"Arguments\": r\"-NonInteractive -ExecutionPolicy Bypass -File C:\\AppStream\\SessionScripts\\install-quick.ps1\",\n                    \"S3LogEnabled\": True,\n                }\n            ],\n            \"WaitingTime\": 60,\n        }\n    }\n    buf = io.BytesIO()\n    script = INSTALL_SCRIPT.replace(\"__WORKSHOP_PASSWORD__\", get_default_password())\n    with zipfile.ZipFile(buf, \"w\", zipfile.ZIP_DEFLATED) as zf:\n        zf.writestr(\"config.json\", json.dumps(config))\n        zf.writestr(\"install-quick.ps1\", script)\n    buf.seek(0)\n    s3_client.put_object(\n        Bucket=bucket_name,\n        Key=SESSION_SCRIPT_KEY,\n        Body=buf.read(),\n        ContentType=\"application/zip\",\n        ServerSideEncryption=\"AES256\",\n    )\n    logger.info(f\"Wrote session script to s3://{bucket_name}/{SESSION_SCRIPT_KEY}\")\n\n\ndef get_default_password() -> str:\n    \"\"\"Get default password from Secrets Manager\"\"\"\n    response = secrets_client.get_secret_value(SecretId=\"quick-workshop/default-password\")\n    return str(json.loads(response[\"SecretString\"])[\"password\"])\n\n\ndef setup_quicksight_iam_role(aws_account_id: str, workshop_mode: str) -> None:\n    \"\"\"Pre-register workshop participant IAM role in QuickSight with ADMIN_PRO\"\"\"\n    # Only setup IAM role in workshop events, not self-paced mode\n    if workshop_mode != \"WS_EVENT\":\n        logger.info(\"Self-paced mode - skipping QuickSight IAM role registration\")\n        return\n    # When IAM users access QuickSight for the first time, they're auto-provisioned\n    # To ensure they get ADMIN_PRO role instead of default READER, we pre-register\n    # the WSParticipantRole IAM role in QuickSight\n\n    # The participant role ARN that workshop users will assume\n    participant_role_arn = f\"arn:aws:iam::{aws_account_id}:role/WSParticipantRole\"\n\n    try:\n        # Register the IAM role in QuickSight with ADMIN_PRO role\n        # This ensures anyone assuming WSParticipantRole gets ADMIN_PRO access\n        quicksight.register_user(\n            AwsAccountId=aws_account_id,\n            Namespace=\"default\",\n            IdentityType=\"IAM\",\n            IamArn=participant_role_arn,\n            SessionName=\"Participant\",\n            Email=\"workshop-user@example.com\",\n            UserRole=\"ADMIN_PRO\",\n        )\n        logger.info(\n            \"Pre-registered WSParticipantRole/Participant in QuickSight with ADMIN_PRO role\"\n        )\n    except ClientError as e:\n        if e.response[\"Error\"][\"Code\"] == \"ResourceExistsException\":\n            # Role already registered, try to update to ADMIN_PRO\n            try:\n                quicksight.update_user(\n                    AwsAccountId=aws_account_id,\n                    Namespace=\"default\",\n                    UserName=\"WSParticipantRole/Participant\",\n                    Email=\"workshop-user@example.com\",\n                    Role=\"ADMIN_PRO\",\n                )\n                logger.info(\n                    \"Updated existing WSParticipantRole/Participant to ADMIN_PRO\"\n                )\n            except ClientError as update_error:\n                logger.warning(\n                    f\"Could not update WSParticipantRole/Participant: {update_error!s}\"\n                )\n        else:\n            logger.warning(f\"Could not register WSParticipantRole/Participant: {e!s}\")\n\n    logger.info(\"QuickSight IAM role registration completed\")\n\n\ndef create_workshop_group(aws_account_id: str) -> None:\n    try:\n        quicksight.create_group(\n            AwsAccountId=aws_account_id, Namespace=\"default\", GroupName=\"workshop-participants\"\n        )\n        logger.info(\"Created workshop-participants group\")\n    except ClientError as e:\n        if e.response[\"Error\"][\"Code\"] == \"ResourceExistsException\":\n            logger.info(\"workshop-participants group already exists\")\n        else:\n            logger.warning(f\"Failed to create workshop group: {e}\")\n\n\ndef setup_quicksight(aws_account_id: str, employees: list, workshop_mode: str) -> None:\n    \"\"\"Setup QuickSight subscription and users idempotently\"\"\"\n    # Check if subscription exists\n    try:\n        response = quicksight.describe_account_subscription(AwsAccountId=aws_account_id)\n        account_info = response[\"AccountInfo\"]\n        status = account_info[\"AccountSubscriptionStatus\"]\n        auth_method = account_info.get(\"AuthenticationMethod\")\n\n        logger.info(\n            f\"QuickSight subscription exists - Status: {status}, Auth: {auth_method}\"\n        )\n\n        if status == \"UNSUBSCRIBED\":\n            logger.info(\n                \"QuickSight account is UNSUBSCRIBED, will create new subscription to reactivate\"\n            )\n            # Fall through to create new subscription - this reactivates the account\n        elif status in [\"ACCOUNT_CREATED\", \"OK\"]:\n            logger.info(\n                f\"QuickSight account already exists and is active (status: {status})\"\n            )\n            # Setup IAM role for workshop participants, then exit\n            setup_quicksight_iam_role(aws_account_id, workshop_mode)\n            create_workshop_group(aws_account_id)\n            return\n        else:\n            logger.info(\n                f\"QuickSight account in unexpected state: {status}, {auth_method}\"\n            )\n            return\n    except ClientError as e:\n        if e.response[\"Error\"][\"Code\"] == \"ResourceNotFoundException\":\n            logger.info(\"QuickSight subscription not found, attempting to create...\")\n        else:\n            logger.error(f\"Error checking QuickSight subscription: {e!s}\")\n            raise\n\n    # Create subscription\n    try:\n        logger.info(\"Creating QuickSight ENTERPRISE subscription...\")\n\n        quicksight.create_account_subscription(\n            Edition=\"ENTERPRISE\",\n            AuthenticationMethod=\"IAM_AND_QUICKSIGHT\",\n            AwsAccountId=aws_account_id,\n            AccountName=f\"QuickSight-Workshop-{aws_account_id}-{region}-{int(datetime.now(timezone.utc).timestamp())}\",\n            NotificationEmail=\"workshop-user@example.com\",\n        )\n        logger.info(\"QuickSight subscription creation initiated successfully\")\n    except ClientError as e:\n        if e.response[\"Error\"][\"Code\"] == \"ResourceExistsException\":\n            logger.info(\"QuickSight subscription already exists\")\n        else:\n            logger.error(f\"Failed to create QuickSight subscription: {e!s}\")\n            raise\n\n    # Wait for account creation\n    logger.info(\"Waiting for QuickSight account to be created...\")\n    start_time = time.time()\n    while time.time() - start_time < 300:\n        try:\n            response = quicksight.describe_account_subscription(\n                AwsAccountId=aws_account_id\n            )\n            current_status = response[\"AccountInfo\"][\"AccountSubscriptionStatus\"]\n            logger.info(f\"Current QuickSight status: {current_status}\")\n            if current_status == \"ACCOUNT_CREATED\":\n                logger.info(\"QuickSight account creation completed\")\n                break\n        except ClientError as e:\n            logger.warning(f\"Error checking account status: {e!s}\")\n        time.sleep(15)\n    else:\n        logger.error(\"QuickSight account creation timed out after 5 minutes\")\n        msg = \"QuickSight account creation timed out\"\n        raise TimeoutError(msg)\n\n    # Setup IAM role for workshop participants\n    setup_quicksight_iam_role(aws_account_id, workshop_mode)\n\n    # Configure SPICE capacity for auto-purchase in workshop mode only\n    if workshop_mode == \"WS_EVENT\":\n        try:\n            quicksight.update_spice_capacity_configuration(\n                AwsAccountId=aws_account_id, PurchaseMode=\"AUTO_PURCHASE\"\n            )\n            logger.info(\"SPICE capacity configured for auto-purchase\")\n        except ClientError as e:\n            logger.warning(f\"Could not configure SPICE capacity: {e!s}\")\n\n    logger.info(\"QuickSight setup completed\")\n\n\ndef register_quicksight_users(aws_account_id: str, user_pool_id: str, employees: list) -> None:\n    \"\"\"Register demo personas as QuickSight users via CUSTOM_OIDC federation\n    so Quick Desktop sign-in resolves to a provisioned user.\"\"\"\n    cognito_url = f\"https://cognito-idp.{region}.amazonaws.com/{user_pool_id}\"\n    for emp in employees:\n        try:\n            user_resp = cognito.admin_get_user(\n                UserPoolId=user_pool_id, Username=emp[\"username\"]\n            )\n            sub = next(\n                attr[\"Value\"] for attr in user_resp[\"UserAttributes\"] if attr[\"Name\"] == \"sub\"\n            )\n        except Exception as e:\n            logger.warning(f\"Could not get Cognito sub for {emp['username']}: {e!s}\")\n            continue\n\n        try:\n            quicksight.register_user(\n                AwsAccountId=aws_account_id,\n                Namespace=\"default\",\n                IdentityType=\"IAM\",\n                IamArn=f\"arn:aws:iam::{aws_account_id}:role/WSParticipantRole\",\n                SessionName=emp[\"username\"],\n                Email=emp[\"email\"],\n                UserRole=\"ADMIN_PRO\",\n                ExternalLoginFederationProviderType=\"CUSTOM_OIDC\",\n                CustomFederationProviderUrl=cognito_url,\n                ExternalLoginId=sub,\n            )\n        except ClientError as e:\n            if e.response[\"Error\"][\"Code\"] != \"ResourceExistsException\":\n                logger.warning(f\"Could not register QuickSight user {emp['username']}: {e!s}\")\n\n\ndef register_cognito_users(user_pool_id: str, employees: list) -> None:\n    \"\"\"Create each demo persona as a Cognito user with a permanent\n    password. Idempotent and independent of DynamoDB seeding so it runs\n    on every create/update.\"\"\"\n    password = get_default_password()\n    for emp in employees:\n        try:\n            cognito.admin_create_user(\n                UserPoolId=user_pool_id,\n                Username=emp[\"username\"],\n                UserAttributes=[\n                    {\"Name\": \"email\", \"Value\": emp[\"email\"]},\n                    {\"Name\": \"email_verified\", \"Value\": \"true\"},\n                    {\"Name\": \"given_name\", \"Value\": emp[\"first\"]},\n                    {\"Name\": \"family_name\", \"Value\": emp[\"last\"]},\n                ],\n                TemporaryPassword=\"WorkShopP@ssword1!\",\n                MessageAction=\"SUPPRESS\",\n            )\n            cognito.admin_set_user_password(\n                UserPoolId=user_pool_id,\n                Username=emp[\"username\"],\n                Password=password,\n                Permanent=True,\n            )\n        except cognito.exceptions.UsernameExistsException:\n            logger.info(f\"Cognito user {emp['username']} already exists, skipping\")\n\n\ndef activate_quick_user(invite_url: str, username: str, email: str, password: str) -> bool:\n    \"\"\"Walk the Amazon Quick invitation workflow to set a local user's\n    password. Returns True when the invite workflow completes.\"\"\"\n    try:\n        cj = http.cookiejar.CookieJar()\n        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))\n        params = urllib.parse.parse_qs(urllib.parse.urlparse(invite_url).query)\n        handle = params[\"workflowStateHandle\"][0]\n        headers = {\n            \"Content-Type\": \"application/json; charset=UTF-8\",\n            \"Accept\": \"application/json, text/plain, */*\",\n            \"Origin\": f\"https://{region}.signin.aws\",\n            \"Referer\": invite_url,\n        }\n\n        opener.open(invite_url, timeout=15)\n\n        def post(body: dict) -> dict:\n            data = json.dumps(body).encode()\n            req = urllib.request.Request(SIGNIN_API, data=data, headers=headers, method=\"POST\")  # noqa: S310\n            with opener.open(req, timeout=15) as resp:\n                return json.loads(resp.read())\n\n        r = post({\n            \"stepId\": \"get-invited-user-info\",\n            \"workflowStateHandle\": handle,\n            \"actionId\": \"LOAD\",\n            \"inputs\": [],\n        })\n        handle = r[\"workflowStateHandle\"]\n\n        r = post({\n            \"stepId\": r[\"stepId\"],\n            \"workflowStateHandle\": handle,\n            \"actionId\": \"SUBMIT\",\n            \"inputs\": [],\n        })\n        handle = r[\"workflowStateHandle\"]\n\n        password_input = {\n            \"input_type\": \"PasswordRequestInput\",\n            \"password\": password,\n            \"successfullyEncrypted\": \"NOT_APPLICABLE\",\n            \"errorLog\": None,\n        }\n        r = post({\n            \"stepId\": \"get-and-update-invited-user-info\",\n            \"workflowStateHandle\": handle,\n            \"actionId\": \"SUBMIT\",\n            \"inputs\": [\n                {\"input_type\": \"UserRequestInput\", \"email\": email, \"username\": username},\n                password_input,\n                {\"input_type\": \"FingerPrintRequestInput\", \"fingerPrint\": \"automated\"},\n            ],\n        })\n        return r.get(\"stepId\") == \"end-of-invite-user-workflow-success\"\n    except Exception:\n        logger.exception(f\"Failed to activate Quick user {username}\")\n        return False\n\n\ndef register_quick_admin_user(aws_account_id: str) -> None:\n    \"\"\"Register the workshop admin as an Amazon Quick local (QUICKSIGHT)\n    user with ADMIN_PRO and activate it with the default password.\n\n    The admin already exists in the Cognito user pool, but web sign-in to\n    Amazon Quick needs a matching local user. Idempotent: an existing\n    Quick user is left in place. Requires the Quick (QuickSight) account\n    subscription to exist first.\"\"\"\n    if not ADMIN_USERNAME or not ADMIN_EMAIL:\n        logger.warning(\"Admin username/email not set, skipping Quick admin user registration\")\n        return\n\n    password = get_default_password()\n    try:\n        response = quicksight.register_user(\n            AwsAccountId=aws_account_id,\n            Namespace=\"default\",\n            IdentityType=\"QUICKSIGHT\",\n            UserName=ADMIN_USERNAME,\n            Email=ADMIN_EMAIL,\n            UserRole=\"ADMIN_PRO\",\n        )\n    except ClientError as e:\n        if e.response[\"Error\"][\"Code\"] == \"ResourceExistsException\":\n            logger.info(f\"Quick user {ADMIN_USERNAME} already exists, skipping\")\n            return\n        logger.warning(f\"Could not register Quick admin user {ADMIN_USERNAME}: {e!s}\")\n        return\n\n    invite_url = response.get(\"UserInvitationUrl\", \"\")\n    if not invite_url:\n        logger.warning(f\"No invitation URL returned for Quick admin user {ADMIN_USERNAME}\")\n        return\n\n    if activate_quick_user(invite_url, ADMIN_USERNAME, ADMIN_EMAIL, password):\n        logger.info(f\"Activated Quick admin user {ADMIN_USERNAME}\")\n    else:\n        logger.warning(f\"Failed to activate Quick admin user {ADMIN_USERNAME}\")\n\n\n@helper.create\ndef create(event: dict[str, Any], context: Any) -> str:  # noqa: PLR0912, PLR0915\n    \"\"\"Handle CREATE events\"\"\"\n    employees_table_name = event[\"ResourceProperties\"][\"EmployeesTableName\"]\n    job_listings_table_name = event[\"ResourceProperties\"][\"JobListingsTableName\"]\n    user_pool_id = event[\"ResourceProperties\"][\"UserPoolId\"]\n    artifacts_bucket_name = event[\"ResourceProperties\"][\"ArtifactsBucketName\"]\n    workshop_mode = event[\"ResourceProperties\"].get(\"WorkshopMode\", \"SELF_PACED\")\n    aws_account_id = context.invoked_function_arn.split(\":\")[4]\n\n    write_session_script(artifacts_bucket_name)\n\n    employees_table = dynamodb.Table(employees_table_name)\n    job_listings_table = dynamodb.Table(job_listings_table_name)\n\n    # Get default password and set in Data for CloudFormation output\n    try:\n        default_password = get_default_password()\n        helper.Data[\"DefaultPassword\"] = default_password\n        logger.info(\"Retrieved and set default password successfully\")\n    except Exception as e:\n        logger.error(f\"Failed to retrieve default password: {e!s}\")\n        helper.Data[\"DefaultPassword\"] = \"ERROR_RETRIEVING_PASSWORD\"\n\n    # Set additional outputs for CloudFormation\n    region = os.environ.get(\"AWS_REGION\", \"us-east-1\")\n    helper.Data[\"QuickSuiteAccountName\"] = (\n        f\"QuickSight-Workshop-{aws_account_id}-{region}\"\n    )\n    helper.Data[\"DefaultUser\"] = \"workshop-user\"\n    helper.Data[\"DefaultUserEmail\"] = \"workshop-user@example.com\"\n\n    # AWS Style Guide approved names + workshop-user as CEO\n    employees = [\n        {\n            \"first\": \"Workshop\",\n            \"last\": \"User\",\n            \"username\": \"workshop-user\",\n            \"email\": \"workshop-user@example.com\",\n        },\n        {\n            \"first\": \"Jane\",\n            \"last\": \"Doe\",\n            \"username\": \"jane_doe\",\n            \"email\": \"jane_doe@example.com\",\n        },\n        {\n            \"first\": \"John\",\n            \"last\": \"Stiles\",\n            \"username\": \"john_stiles\",\n            \"email\": \"john_stiles@example.com\",\n        },\n        {\n            \"first\": \"Maria\",\n            \"last\": \"Garcia\",\n            \"username\": \"maria_garcia\",\n            \"email\": \"maria_garcia@example.com\",\n        },\n        {\n            \"first\": \"Carlos\",\n            \"last\": \"Salazar\",\n            \"username\": \"carlos_salazar\",\n            \"email\": \"carlos_salazar@example.com\",\n        },\n        {\n            \"first\": \"Saanvi\",\n            \"last\": \"Sarkar\",\n            \"username\": \"saanvi_sarkar\",\n            \"email\": \"saanvi_sarkar@example.com\",\n        },\n        {\n            \"first\": \"Alejandro\",\n            \"last\": \"Rosalez\",\n            \"username\": \"alejandro_rosalez\",\n            \"email\": \"alejandro_rosalez@example.com\",\n        },\n        {\n            \"first\": \"Ana Carolina\",\n            \"last\": \"Silva\",\n            \"username\": \"ana_carolina_silva\",\n            \"email\": \"ana_carolina_silva@example.com\",\n        },\n        {\n            \"first\": \"Arnav\",\n            \"last\": \"Desai\",\n            \"username\": \"arnav_desai\",\n            \"email\": \"arnav_desai@example.com\",\n        },\n        {\n            \"first\": \"Diego\",\n            \"last\": \"Ramirez\",\n            \"username\": \"diego_ramirez\",\n            \"email\": \"diego_ramirez@example.com\",\n        },\n    ]\n\n    register_cognito_users(user_pool_id, [\n        {\"first\": \"Workshop\", \"last\": \"Admin\", \"username\": ADMIN_USERNAME, \"email\": ADMIN_EMAIL}\n    ])\n\n    departments = [\n        \"Engineering\",\n        \"Marketing\",\n        \"Sales\",\n        \"Human Resources\",\n        \"Finance\",\n        \"Operations\",\n        \"Legal\",\n        \"IT\",\n    ]\n    positions = [\n        \"Manager\",\n        \"Senior Engineer\",\n        \"Engineer\",\n        \"Analyst\",\n        \"Coordinator\",\n        \"Specialist\",\n        \"Director\",\n        \"VP\",\n    ]\n\n    # Track generated employee IDs for manager relationships\n    employee_ids = []\n\n    # Track employees by department for smart manager assignment\n    employee_by_dept: dict[str, list[dict[str, str]]] = {}\n\n    # Check if employees already exist\n    existing_employees = employees_table.scan()\n    if existing_employees[\"Items\"]:\n        logger.info(\"Employees already exist, skipping employee creation\")\n        # Extract existing employee IDs for job assignment\n        for emp in existing_employees[\"Items\"]:\n            employee_ids.append(str(emp[\"employee_id\"]))\n            dept = str(emp.get(\"department\", \"ENGINEERING\"))\n            if dept not in employee_by_dept:\n                employee_by_dept[dept] = []\n            emp_data: dict[str, str] = {\n                \"id\": str(emp[\"employee_id\"]),\n                \"position\": str(emp.get(\"position\", \"ENGINEER\")),\n            }\n            employee_by_dept[dept].append(emp_data)\n    else:\n        # Create new employees\n        for i, emp in enumerate(employees):\n            employee_id = f\"emp_{str(uuid.uuid4())[:8]}\"  # Generate short prefixed ID\n            employee_ids.append(employee_id)\n            email = emp[\"email\"]\n            dept = departments[i % len(departments)]\n            pos = positions[i % len(positions)]\n\n            # Track employees by department\n            if dept not in employee_by_dept:\n                employee_by_dept[dept] = []\n            employee_by_dept[dept].append({\"id\": employee_id, \"position\": pos})\n\n            # Create employee record in DynamoDB\n            # Assign managers - everyone gets a manager except the CEO (first employee)\n            manager_id = None\n            if i == 0:\n                # First employee is CEO - no manager\n                pass\n            elif i < 5:\n                # Senior employees (positions 1-4) report to CEO\n                manager_id = employee_ids[0]\n            else:\n                # Other employees report to senior employees (cycling through positions 1-4)\n                manager_id = employee_ids[1 + ((i - 5) % 4)]\n\n            employee_item = {\n                \"employee_id\": employee_id,  # Use generated UUID\n                \"record_type\": \"EMPLOYEE\",\n                \"first_name\": emp[\"first\"],\n                \"last_name\": emp[\"last\"],\n                \"email\": email,\n                \"department\": dept,\n                \"position\": pos,\n                \"status\": \"Active\",\n                \"hire_date\": \"2023-01-15\",\n                \"created_at\": datetime.now(timezone.utc).isoformat(),\n            }\n\n            # Add manager_id for everyone except CEO\n            if manager_id:\n                employee_item[\"manager_id\"] = manager_id\n\n            employees_table.put_item(Item=employee_item)\n\n    # Check if job listings already exist\n    existing_jobs = job_listings_table.scan()\n    if existing_jobs[\"Items\"]:\n        logger.info(\"Job listings already exist, skipping job creation\")\n    else:\n        # Create job listings\n        job_listings = [\n            # Engineering positions\n            {\n                \"title\": \"Senior Software Engineer\",\n                \"dept\": \"Engineering\",\n                \"location\": \"Seattle, WA\",\n                \"desc\": \"Build scalable cloud applications\",\n                \"req\": \"5+ years Python/Java experience\",\n                \"salary_range\": \"$120,000 - $160,000\",\n            },\n            {\n                \"title\": \"Frontend Developer\",\n                \"dept\": \"Engineering\",\n                \"location\": \"Remote\",\n                \"desc\": \"Create responsive web interfaces\",\n                \"req\": \"3+ years React/Angular experience\",\n                \"salary_range\": \"$90,000 - $120,000\",\n            },\n            {\n                \"title\": \"DevOps Engineer\",\n                \"dept\": \"Engineering\",\n                \"location\": \"Austin, TX\",\n                \"desc\": \"Manage CI/CD pipelines and infrastructure\",\n                \"req\": \"AWS/Docker expertise required\",\n                \"salary_range\": \"$110,000 - $140,000\",\n            },\n            {\n                \"title\": \"Data Scientist\",\n                \"dept\": \"Engineering\",\n                \"location\": \"San Francisco, CA\",\n                \"desc\": \"Analyze large datasets and build ML models\",\n                \"req\": \"PhD in Statistics/CS preferred\",\n                \"salary_range\": \"$130,000 - $170,000\",\n            },\n            {\n                \"title\": \"Mobile Developer\",\n                \"dept\": \"Engineering\",\n                \"location\": \"New York, NY\",\n                \"desc\": \"Develop iOS and Android applications\",\n                \"req\": \"Swift/Kotlin experience required\",\n                \"salary_range\": \"$100,000 - $130,000\",\n            },\n            # Marketing positions\n            {\n                \"title\": \"Marketing Manager\",\n                \"dept\": \"Marketing\",\n                \"location\": \"New York, NY\",\n                \"desc\": \"Lead marketing campaigns and strategy\",\n                \"req\": \"5+ years marketing experience\",\n                \"salary_range\": \"$85,000 - $115,000\",\n            },\n            {\n                \"title\": \"Content Marketing Specialist\",\n                \"dept\": \"Marketing\",\n                \"location\": \"Remote\",\n                \"desc\": \"Create engaging content across channels\",\n                \"req\": \"Strong writing and SEO skills\",\n                \"salary_range\": \"$60,000 - $80,000\",\n            },\n            {\n                \"title\": \"Digital Marketing Analyst\",\n                \"dept\": \"Marketing\",\n                \"location\": \"San Francisco, CA\",\n                \"desc\": \"Analyze marketing performance metrics\",\n                \"req\": \"Google Analytics certification\",\n                \"salary_range\": \"$70,000 - $95,000\",\n            },\n            {\n                \"title\": \"Brand Manager\",\n                \"dept\": \"Marketing\",\n                \"location\": \"Los Angeles, CA\",\n                \"desc\": \"Manage brand identity and positioning\",\n                \"req\": \"Brand management experience\",\n                \"salary_range\": \"$80,000 - $110,000\",\n            },\n            # Sales positions\n            {\n                \"title\": \"Sales Manager\",\n                \"dept\": \"Sales\",\n                \"location\": \"New York, NY\",\n                \"desc\": \"Lead sales team and strategy\",\n                \"req\": \"5+ years sales management\",\n                \"salary_range\": \"$90,000 - $120,000 + commission\",\n            },\n            {\n                \"title\": \"Account Executive\",\n                \"dept\": \"Sales\",\n                \"location\": \"San Francisco, CA\",\n                \"desc\": \"Manage key client relationships\",\n                \"req\": \"B2B sales experience\",\n                \"salary_range\": \"$70,000 - $90,000 + commission\",\n            },\n            {\n                \"title\": \"Sales Development Representative\",\n                \"dept\": \"Sales\",\n                \"location\": \"Remote\",\n                \"desc\": \"Generate and qualify leads\",\n                \"req\": \"Strong communication skills\",\n                \"salary_range\": \"$45,000 - $60,000 + commission\",\n            },\n            {\n                \"title\": \"Customer Success Manager\",\n                \"dept\": \"Sales\",\n                \"location\": \"Seattle, WA\",\n                \"desc\": \"Ensure customer satisfaction and retention\",\n                \"req\": \"Customer success experience\",\n                \"salary_range\": \"$75,000 - $95,000\",\n            },\n            # HR positions\n            {\n                \"title\": \"HR Manager\",\n                \"dept\": \"Human Resources\",\n                \"location\": \"New York, NY\",\n                \"desc\": \"Oversee HR operations and policies\",\n                \"req\": \"5+ years HR management\",\n                \"salary_range\": \"$80,000 - $110,000\",\n            },\n            {\n                \"title\": \"Talent Acquisition Specialist\",\n                \"dept\": \"Human Resources\",\n                \"location\": \"Remote\",\n                \"desc\": \"Recruit and hire top talent\",\n                \"req\": \"Recruiting experience required\",\n                \"salary_range\": \"$60,000 - $80,000\",\n            },\n            {\n                \"title\": \"HR Business Partner\",\n                \"dept\": \"Human Resources\",\n                \"location\": \"San Francisco, CA\",\n                \"desc\": \"Partner with business units on HR strategy\",\n                \"req\": \"HRBP experience preferred\",\n                \"salary_range\": \"$90,000 - $120,000\",\n            },\n            {\n                \"title\": \"Learning and Development Manager\",\n                \"dept\": \"Human Resources\",\n                \"location\": \"Austin, TX\",\n                \"desc\": \"Design employee training programs\",\n                \"req\": \"L&D experience required\",\n                \"salary_range\": \"$75,000 - $100,000\",\n            },\n            # Finance positions\n            {\n                \"title\": \"Financial Analyst\",\n                \"dept\": \"Finance\",\n                \"location\": \"New York, NY\",\n                \"desc\": \"Analyze financial data and trends\",\n                \"req\": \"Finance degree and 3+ years experience\",\n                \"salary_range\": \"$70,000 - $95,000\",\n            },\n            {\n                \"title\": \"Senior Accountant\",\n                \"dept\": \"Finance\",\n                \"location\": \"Chicago, IL\",\n                \"desc\": \"Handle complex accounting functions\",\n                \"req\": \"CPA preferred, 5+ years experience\",\n                \"salary_range\": \"$75,000 - $100,000\",\n            },\n            {\n                \"title\": \"Finance Manager\",\n                \"dept\": \"Finance\",\n                \"location\": \"San Francisco, CA\",\n                \"desc\": \"Manage finance team and operations\",\n                \"req\": \"Finance management experience\",\n                \"salary_range\": \"$95,000 - $125,000\",\n            },\n            # Operations positions\n            {\n                \"title\": \"Operations Manager\",\n                \"dept\": \"Operations\",\n                \"location\": \"Chicago, IL\",\n                \"desc\": \"Oversee daily operations\",\n                \"req\": \"Operations management experience\",\n                \"salary_range\": \"$80,000 - $110,000\",\n            },\n            {\n                \"title\": \"Supply Chain Analyst\",\n                \"dept\": \"Operations\",\n                \"location\": \"Dallas, TX\",\n                \"desc\": \"Optimize supply chain processes\",\n                \"req\": \"Supply chain experience\",\n                \"salary_range\": \"$65,000 - $85,000\",\n            },\n            # Legal positions\n            {\n                \"title\": \"Legal Counsel\",\n                \"dept\": \"Legal\",\n                \"location\": \"New York, NY\",\n                \"desc\": \"Provide legal advice and support\",\n                \"req\": \"JD and bar admission required\",\n                \"salary_range\": \"$120,000 - $160,000\",\n            },\n            # IT positions\n            {\n                \"title\": \"IT Support Specialist\",\n                \"dept\": \"IT\",\n                \"location\": \"Remote\",\n                \"desc\": \"Provide technical support to employees\",\n                \"req\": \"IT support experience required\",\n                \"salary_range\": \"$50,000 - $70,000\",\n            },\n            {\n                \"title\": \"Network Administrator\",\n                \"dept\": \"IT\",\n                \"location\": \"Seattle, WA\",\n                \"desc\": \"Manage network infrastructure\",\n                \"req\": \"Network administration experience\",\n                \"salary_range\": \"$70,000 - $95,000\",\n            },\n        ]\n\n        def find_manager_for_job(job_title: str, job_dept: str) -> str:  # noqa: ARG001\n            \"\"\"Find appropriate manager based on job title and department\"\"\"\n            # Look for managers in the same department first\n            if job_dept in employee_by_dept:\n                dept_employees = employee_by_dept[job_dept]\n                # Prefer managers, directors, VPs\n                managers = [\n                    emp\n                    for emp in dept_employees\n                    if any(\n                        role in emp[\"position\"].upper()\n                        for role in [\"MANAGER\", \"DIRECTOR\", \"VP\"]\n                    )\n                ]\n                if managers:\n                    return managers[0][\"id\"]\n                # Fallback to any employee in the department\n                if dept_employees:\n                    return dept_employees[0][\"id\"]\n\n            # Fallback to first available employee\n            return employee_ids[0] if employee_ids else \"unknown\"\n\n        for job in job_listings:\n            job_id = f\"job_{str(uuid.uuid4())[:8]}\"  # Generate short prefixed ID\n            # Smart manager assignment based on job department\n            hiring_manager_id = find_manager_for_job(job[\"title\"], job[\"dept\"])\n\n            job_listings_table.put_item(\n                Item={\n                    \"job_id\": job_id,\n                    \"title\": job[\"title\"],\n                    \"department\": job[\"dept\"],\n                    \"location\": job[\"location\"],\n                    \"description\": job[\"desc\"],\n                    \"requirements\": job[\"req\"],\n                    \"salary_range\": job[\"salary_range\"],\n                    \"hiring_manager_id\": hiring_manager_id,  # Smart assignment\n                    \"status\": \"OPEN\",  # Default to OPEN\n                    \"created_at\": datetime.now(timezone.utc).isoformat(),\n                }\n            )\n\n    # Setup QuickSight subscription and users\n    setup_quicksight(aws_account_id, employees, workshop_mode)\n\n    # Add the workshop admin as an Amazon Quick local user so web sign-in\n    # works (the admin is already in the Cognito pool, not in Quick).\n    register_quick_admin_user(aws_account_id)\n\n    # Return a unique physical resource ID\n    return \"test-data-populated\"\n\n\n@helper.update\ndef update(event: dict[str, Any], context: Any) -> None:\n    \"\"\"Handle UPDATE events - also populate data\"\"\"\n    return create(event, context)\n\n\n@helper.delete\ndef delete(event: dict[str, Any], context: Any) -> None:  # noqa: ARG001\n    \"\"\"Handle DELETE events - no action needed for workshop\"\"\"\n\n\ndef lambda_handler(event: dict[str, Any], context: Any) -> None:\n    \"\"\"Main Lambda handler\"\"\"\n    helper(event, context)\n"
+        },
+        "Environment": {
+          "Variables": {
+            "ADMIN_USERNAME": "workshop-admin",
+            "ADMIN_EMAIL": "workshop-admin@example.com"
+          }
+        },
+        "Handler": "index.lambda_handler",
+        "Role": {
+          "Fn::GetAtt": [
+            "WorkshopInfraLambdaServiceRoleE62D4D58",
+            "Arn"
+          ]
+        },
+        "Runtime": "python3.12",
+        "Timeout": 900
+      },
+      "DependsOn": [
+        "WorkshopInfraLambdaServiceRoleDefaultPolicy85801E09",
+        "WorkshopInfraLambdaServiceRoleE62D4D58"
+      ],
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopInfraLambda/Resource"
+      }
+    },
+    "WorkshopInfraLambdaLogGroupD1A8FB1A": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": {
+          "Fn::Join": [
+            "",
+            [
+              "/aws/lambda/",
+              {
+                "Ref": "WorkshopInfraLambda1FF3570E"
+              }
+            ]
+          ]
+        },
+        "RetentionInDays": 731
+      },
+      "UpdateReplacePolicy": "Retain",
+      "DeletionPolicy": "Retain",
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopInfraLambda/LogGroup/Resource"
+      }
+    },
+    "WorkshopInfra": {
+      "Type": "Custom::WorkshopInfra",
+      "Properties": {
+        "ServiceToken": {
+          "Fn::GetAtt": [
+            "WorkshopInfraLambda1FF3570E",
+            "Arn"
+          ]
+        },
+        "EmployeesTableName": {
+          "Ref": "WorkshopEmployeesTable5D393DAA"
+        },
+        "JobListingsTableName": {
+          "Ref": "WorkshopJobListingsTable15B2EE7F"
+        },
+        "UserPoolId": {
+          "Ref": "WorkshopUserPool415C713C"
+        },
+        "ArtifactsBucketName": {
+          "Ref": "WorkshopArtifactsBucketEF691A47"
+        },
+        "SecretName": "quick-workshop/default-password",
+        "WorkshopMode": {
+          "Ref": "WorkshopMode"
+        },
+        "Timestamp": "1782338625817"
+      },
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/WorkshopInfra"
+      }
+    },
+    "CDKMetadata": {
+      "Type": "AWS::CDK::Metadata",
+      "Properties": {
+        "Analytics": "v2:deflate64:H4sIAAAAAAAA/+1WTW/jNhD9LctjwKjbLNqDb17XGwRNCzdyChRGEIzJscwNRapDyolL6L8XpD4s27tp99AWKPZgiJp5o5n3huT4Krt6+1329g08u0shny61Wmch9yCe+GxjFkBQokfi8Oweg7CFUd5m4d4hLazVq8DqbvkzlMgm7IJx5lBvclWY+2puYK1RsskGtEPOnCrMjZmBwxyNU17t8MQ31QocOjYJDEtQmk081chTGpNSxPeGM6i9/RVJbfYn2IYz58FIIDn1ntS69ul7DWeEpd2BXlitxJ5NmETnye5Z8xDJ9qR4v5hphcaPOHb86iP/iHiBBgk85igI/cAMar/9oO1zYhWDc6qGWu209tvo2PSICLek/gCvrJlZidcExh/ICVtFQimjAK3XIJ7uSbempuFn9Z6W1Sp6VtUCnHu2JMeSD5VyBrJUrUZHuH+AAmeuripLHuWNROOV3y/I7pRE6oMqwh0aH8uZvyjn0QicE9kISEmOOto2aujrHTpbk8AcaYe0CkylLBuFdNLhk9fjwPGOPxA6znwcMfb8YEtQpuEuNcWVYKBAykLbpFVgrWOURKITpKoo6Scbm3tSpojyu9H7EstKgz/bosn5I+47O74IXUucbYFA+IPQyiR7XoE4HNWq2wG3aIrY+YQk/L1WhHMQ25s2SC731eHAvn74WgoNd++y8L4WT0mCdVqMJPjsN/iXgFPCNglvHy1myDhq5NjfcLk3UFq5zsIyXmyrwHx8jpJWQF7FFiVpAzMHl09qsDxu8LXSWpniJyujaTH97XExv3u8m/9yP8+XEatKXNpbtcPhDvsbEvwfinGW/Ndy/7JckPJa2zXoHIWNw25/YyS+sEm8zuLqS6k0D19VSCqkY5+Od8M1lGsJWfhQGxFDV4FRbWKtXeQWjNTD2BAtu4uOj619f7uanSJrSjTd3dLWPh+bVwl5wR5ed6by+noarqDMwp1NdxE4V5co3yd6FSkjVAV6KoStTV9Ji4kBUzFMkoazdv7IpLKKo2wVjmz7KXXYvr6lXfQp+t6sQuf1Pk0BrQwOvoHaq87Xv/tfeJPgUTDeTYmoY09jaaPnjN25Wcrcg8fYTXeU9l81Jy79MNO2cFm4tcU12bpaBaa75XBoWnyPaBre/53pt+Ppr9WqAzXcWInZR/fN7upd9n327ZuPTqnL7gBld+3zT+qKD22BDAAA"
+      },
+      "Metadata": {
+        "aws:cdk:path": "AmazonQuickWorkshopCoreInfraStack/CDKMetadata/Default"
+      },
+      "Condition": "CDKMetadataAvailable"
+    }
+  },
+  "Conditions": {
+    "CDKMetadataAvailable": {
+      "Fn::Or": [
+        {
+          "Fn::Or": [
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "af-south-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ap-east-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ap-northeast-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ap-northeast-2"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ap-northeast-3"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ap-south-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ap-south-2"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ap-southeast-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ap-southeast-2"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ap-southeast-3"
+              ]
+            }
+          ]
+        },
+        {
+          "Fn::Or": [
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ap-southeast-4"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ca-central-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "ca-west-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "cn-north-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "cn-northwest-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "eu-central-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "eu-central-2"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "eu-north-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "eu-south-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "eu-south-2"
+              ]
+            }
+          ]
+        },
+        {
+          "Fn::Or": [
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "eu-west-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "eu-west-2"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "eu-west-3"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "il-central-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "me-central-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "me-south-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "sa-east-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "us-east-1"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "us-east-2"
+              ]
+            },
+            {
+              "Fn::Equals": [
+                {
+                  "Ref": "AWS::Region"
+                },
+                "us-west-1"
+              ]
+            }
+          ]
+        },
+        {
+          "Fn::Equals": [
+            {
+              "Ref": "AWS::Region"
+            },
+            "us-west-2"
+          ]
+        }
+      ]
+    }
+  },
+  "Outputs": {
+    "ExportsOutputRefWorkshopArtifactsBucketEF691A471F737A5B": {
+      "Value": {
+        "Ref": "WorkshopArtifactsBucketEF691A47"
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputRefWorkshopArtifactsBucketEF691A471F737A5B"
+      }
+    },
+    "ExportsOutputFnGetAttWorkshopTimeOffTable5FE30993ArnC248D609": {
+      "Value": {
+        "Fn::GetAtt": [
+          "WorkshopTimeOffTable5FE30993",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputFnGetAttWorkshopTimeOffTable5FE30993ArnC248D609"
+      }
+    },
+    "ExportsOutputFnGetAttWorkshopTicketsTable8EF924FEArnDF5E8C8D": {
+      "Value": {
+        "Fn::GetAtt": [
+          "WorkshopTicketsTable8EF924FE",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputFnGetAttWorkshopTicketsTable8EF924FEArnDF5E8C8D"
+      }
+    },
+    "ExportsOutputFnGetAttWorkshopEmployeesTable5D393DAAArn4AE89033": {
+      "Value": {
+        "Fn::GetAtt": [
+          "WorkshopEmployeesTable5D393DAA",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputFnGetAttWorkshopEmployeesTable5D393DAAArn4AE89033"
+      }
+    },
+    "ExportsOutputFnGetAttWorkshopJobListingsTable15B2EE7FArnF211BE34": {
+      "Value": {
+        "Fn::GetAtt": [
+          "WorkshopJobListingsTable15B2EE7F",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputFnGetAttWorkshopJobListingsTable15B2EE7FArnF211BE34"
+      }
+    },
+    "ExportsOutputFnGetAttWorkshopEmailsTableC100511FArn203A960A": {
+      "Value": {
+        "Fn::GetAtt": [
+          "WorkshopEmailsTableC100511F",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputFnGetAttWorkshopEmailsTableC100511FArn203A960A"
+      }
+    },
+    "ExportsOutputFnGetAttWorkshopUserPool415C713CArnF651F8E2": {
+      "Value": {
+        "Fn::GetAtt": [
+          "WorkshopUserPool415C713C",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputFnGetAttWorkshopUserPool415C713CArnF651F8E2"
+      }
+    },
+    "ExportsOutputRefWorkshopEmployeesTable5D393DAAEE3ADE14": {
+      "Value": {
+        "Ref": "WorkshopEmployeesTable5D393DAA"
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputRefWorkshopEmployeesTable5D393DAAEE3ADE14"
+      }
+    },
+    "ExportsOutputRefWorkshopJobListingsTable15B2EE7FD7BEADC8": {
+      "Value": {
+        "Ref": "WorkshopJobListingsTable15B2EE7F"
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputRefWorkshopJobListingsTable15B2EE7FD7BEADC8"
+      }
+    },
+    "ExportsOutputRefWorkshopEmailsTableC100511FE2316D8D": {
+      "Value": {
+        "Ref": "WorkshopEmailsTableC100511F"
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputRefWorkshopEmailsTableC100511FE2316D8D"
+      }
+    },
+    "ExportsOutputRefWorkshopTicketsTable8EF924FE18EBBEEE": {
+      "Value": {
+        "Ref": "WorkshopTicketsTable8EF924FE"
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputRefWorkshopTicketsTable8EF924FE18EBBEEE"
+      }
+    },
+    "ExportsOutputRefWorkshopTimeOffTable5FE309930915DD3C": {
+      "Value": {
+        "Ref": "WorkshopTimeOffTable5FE30993"
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputRefWorkshopTimeOffTable5FE309930915DD3C"
+      }
+    },
+    "ExportsOutputRefWorkshopUserPool415C713C612A4251": {
+      "Value": {
+        "Ref": "WorkshopUserPool415C713C"
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputRefWorkshopUserPool415C713C612A4251"
+      }
+    },
+    "ExportsOutputFnGetAttWorkshopArtifactsBucketEF691A47ArnAC91F715": {
+      "Value": {
+        "Fn::GetAtt": [
+          "WorkshopArtifactsBucketEF691A47",
+          "Arn"
+        ]
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputFnGetAttWorkshopArtifactsBucketEF691A47ArnAC91F715"
+      }
+    },
+    "ExportsOutputRefWorkshopOpenApiUserPoolClientA2A9387183572008": {
+      "Value": {
+        "Ref": "WorkshopOpenApiUserPoolClientA2A93871"
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputRefWorkshopOpenApiUserPoolClientA2A9387183572008"
+      }
+    },
+    "ExportsOutputRefWorkshopUserPoolDesktopClientE14E53C4C3691A88": {
+      "Value": {
+        "Ref": "WorkshopUserPoolDesktopClientE14E53C4"
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputRefWorkshopUserPoolDesktopClientE14E53C4C3691A88"
+      }
+    },
+    "ExportsOutputRefWorkshopDefaultPasswordSecret46C0E31F84495B09": {
+      "Value": {
+        "Ref": "WorkshopDefaultPasswordSecret46C0E31F"
+      },
+      "Export": {
+        "Name": "AmazonQuickWorkshopCoreInfraStack:ExportsOutputRefWorkshopDefaultPasswordSecret46C0E31F84495B09"
+      }
+    }
+  }
+}
